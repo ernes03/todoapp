@@ -1,7 +1,10 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using todobackendapp.Models;
+using todobackendapp.DTOs;
 using todobackendapp.Services;
+using System.Text.Json;
+
 
 namespace todobackendapp.Controllers
 {
@@ -12,20 +15,25 @@ namespace todobackendapp.Controllers
     {
 
         private TaskServices _taskServices;
+   
 
         public TasksController(TaskServices taskServices)
         {
             _taskServices = taskServices;
-
         }
 
-
+        /// <summary>
+        /// Get all the user Tasks
+        /// </summary>
+        /// <returns></returns>
         [HttpGet]
         public async Task<IActionResult> GetTasks()
         {
             try
             {
-                var tasks = _taskServices.GetTasks();
+                var  tasks = await _taskServices.GetTasks();
+               // var json = JsonSerializer.Serialize(tasks);
+                //Console.WriteLine(json);
                 return Ok(tasks);
             }
             catch (Exception ex)
@@ -35,36 +43,48 @@ namespace todobackendapp.Controllers
 
             }
         }
+
+        /// <summary>
+        /// Add a new task to the list
+        /// </summary>
+        /// <param name="task">
+        /// taskId is a new sequence, 
+        /// task is the new action to the list and 
+        /// taskStatus is the current status</param>
+        /// 
+        /// <returns></returns>
         [HttpPost]
-        public async Task<IActionResult> AddTask(AddTask task) 
+        public async Task<IActionResult> AddTask(AddTaskItemRequest task) 
         {
             try
             {
-                var addTask = _taskServices.AddTask(task);
+                var addTask = await _taskServices.AddTasksItem(task);
                 return Ok(addTask);
+
+                return null;
             }   
             catch (Exception ex)
             {
                 return StatusCode(500, ex.Message);
             }
         }
-        [HttpPut]
-        public async Task<IActionResult> EditTask(EditTask task)
-        {
-            try
-            {
-                var editTask = _taskServices.EditTask(task);
+        //[HttpPut]
+        //public async Task<IActionResult> EditTask(EditTask task)
+        //{
+        //    try
+        //    {
+        //        //var editTask = _taskServices.EditTask(task);
 
-                return Ok(editTask);
-            }
-            catch (Exception ex)
-            {
-                return (StatusCode(500, ex.Message));
+        //        //return Ok(editTask);
 
-            }
+        //        return null;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return (StatusCode(500, ex.Message));
 
-
-        }
+        //    }
+        //}
 
 
         [HttpDelete]
@@ -73,8 +93,9 @@ namespace todobackendapp.Controllers
         {
             try 
             {
-                var DeleteTask = _taskServices.DeleteTask(task_id);
-                return Ok(DeleteTask);
+                //var DeleteTask = _taskServices.DeleteTask(task_id);
+                //return Ok(DeleteTask);
+                return null;
             }
             catch (Exception ex) 
             {
