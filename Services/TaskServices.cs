@@ -24,10 +24,11 @@ namespace todobackendapp.Services
 
             return tasks.Select(t => new TaskItemsResponse
             {
-                TaskId = t.TaskId ?? 0,
+                TaskId = t.TaskId,
                 Task = t.Task,
                 TaskStatusId = t.TaskStatusId,
-                CreatedAt = t.CreatedAt ?? DateTime.UtcNow,
+                TaskStatusName = t.TaskStatusName,
+                CreatedAt = t.CreatedAt
             }).ToList();
         }
 

@@ -43,14 +43,46 @@ namespace todobackendapp.Data
         //}
 
 
-        public async Task<List<TaskItemModel>> GetTasks()
+        //public async Task<List<TaskItemModel>> GetTasks()
+        //{
+        //    var response = await _client
+        //        .From<TaskItemModel>()
+        //        .Get();
+
+        //    return response.Models;
+        //}
+
+        public async Task<List<TaskItemsResponse>> GetTasks()
         {
-            var response = await _client
+            var tasksResponse = await _client
                 .From<TaskItemModel>()
                 .Get();
 
-            return response.Models;
+            var statusResponse = await _client
+                .From<TaskStatusModel>()
+                .Get();
+
+            var tasks = tasksResponse.Models;
+            var statuses = statusResponse.Models;
+
+            var result = tasks.Select(task =>
+            {
+                var status = statuses
+                    .FirstOrDefault(s => s.TaskStatusId == task.TaskStatusId);
+
+                return new TaskItemsResponse
+                {
+                    TaskId = task.TaskId ?? 0,
+                    Task = task.Task,
+                    TaskStatusId = task.TaskStatusId,
+                    TaskStatusName = status?.Status ?? "",
+                    CreatedAt = task.CreatedAt ?? DateTime.Now,
+                };
+            }).ToList();
+
+            return result;
         }
+
 
         public async Task<TaskItemsResponse?> AddTask(AddTaskItemRequest task)
         {
