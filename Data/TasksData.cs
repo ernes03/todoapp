@@ -1,122 +1,131 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.EntityFrameworkCore;
 using Supabase;
-using todobackendapp.Models;
-using todobackendapp.Services;
 using todobackendapp.DTOs;
+using todobackendapp.Models;
+
 
 namespace todobackendapp.Data
 {
     public class TasksData
     {
 
-        private readonly Client _client;
+        private readonly AppDbContext _context;
 
-        public TasksData(IConfiguration configuration)
+        public TasksData(AppDbContext context)
         {
-            var url = configuration["Supabase:Url"];
-            var key = configuration["Supabase:ServiceRoleKey"];
-
-            _client = new Client(url ?? "", key);
-
-            _client.InitializeAsync().Wait();
+            _context = context;
         }
-
-        //public async Task<List<TaskItem>> GetTasks()
-        //{
-
-        //    try
-        //    {
-        //        var response = await _client
-        //          .From<TaskItem>()
-        //            .Get();
-
-        //        return response.Models;
-
-        //    }
-        //    catch (Exception ex)
-        //    {
-
-        //        return null;
-
-        //    }
-
-        //}
-
-
-        //public async Task<List<TaskItemModel>> GetTasks()
-        //{
-        //    var response = await _client
-        //        .From<TaskItemModel>()
-        //        .Get();
-
-        //    return response.Models;
-        //}
 
         public async Task<List<TaskItemsResponse>> GetTasks()
         {
-            var tasksResponse = await _client
-                .From<TaskItemModel>()
-                .Get();
-
-            var statusResponse = await _client
-                .From<TaskStatusModel>()
-                .Get();
-
-            var tasks = tasksResponse.Models;
-            var statuses = statusResponse.Models;
-
-            var result = tasks.Select(task =>
-            {
-                var status = statuses
-                    .FirstOrDefault(s => s.TaskStatusId == task.TaskStatusId);
-
-                return new TaskItemsResponse
+            var tasks = await _context.Tasks
+                .Include(t => t.TaskStatus)
+                .Select(t => new TaskItemsResponse
                 {
-                    TaskId = task.TaskId ?? 0,
-                    Task = task.Task,
-                    TaskStatusId = task.TaskStatusId,
-                    TaskStatusName = status?.Status ?? "",
-                    CreatedAt = task.CreatedAt ?? DateTime.Now,
-                };
-            }).ToList();
+                    TaskId = t.TaskId,
+                    Task = t.Task,
+                    TaskStatusId = t.TaskStatusId,
+                    TaskStatus = t.TaskStatus != null
+                        ? t.TaskStatus.TaskStatus
+                        : "",
+                    CreatedAt = t.CreatedAt ?? DateTime.UtcNow,
+                })
+                .ToListAsync();
 
-            return result;
+            return tasks;
         }
-
 
         public async Task<TaskItemsResponse?> AddTask(AddTaskItemRequest task)
         {
-            try
+            var newTask = new TaskItemModel
             {
-                var newTask = new TaskItemModel
+                Task = task.Task,
+                TaskStatusId = task.TaskStatusId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Tasks.Add(newTask);
+
+            await _context.SaveChangesAsync();
+
+            var createdTask = await _context.Tasks
+                .Include(t => t.TaskStatus)
+                .Where(t => t.TaskId == newTask.TaskId)
+                .Select(t => new TaskItemsResponse
                 {
-                    Task = task.Task,
-                    TaskStatusId = task.TaskStatusId,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    TaskId = t.TaskId,
+                    Task = t.Task,
+                    TaskStatusId = t.TaskStatusId,
+                    TaskStatus = t.TaskStatus != null
+                        ? t.TaskStatus.TaskStatus
+                        : "",
+                    CreatedAt = t.CreatedAt ?? new DateTime()
+                })
+                .FirstOrDefaultAsync();
 
-                var response = await _client
-                    .From<TaskItemModel>()
-                    .Insert(newTask);
+            return createdTask;
+        }
 
-                var createdTask = response.Models.FirstOrDefault();
+        public async Task<TaskItemsResponse?> DeleteTask(int taskId)
+        {
+            var existingTask = await _context.Tasks
+                .Include(t => t.TaskStatus)
+                .FirstOrDefaultAsync(t => t.TaskId == taskId);
 
-                if (createdTask == null)
-                    return null;
-
-                return new TaskItemsResponse
-                {
-                    TaskId = createdTask.TaskId ?? 0,
-                    Task = createdTask.Task,
-                    TaskStatusId = createdTask.TaskStatusId,
-                    CreatedAt = createdTask.CreatedAt ?? new DateTime()
-                };
-            }
-            catch (Exception ex)
+            if (existingTask == null)
             {
                 return null;
             }
+
+            var response = new TaskItemsResponse
+            {
+                TaskId = existingTask.TaskId,
+                Task = existingTask.Task,
+                TaskStatusId = existingTask.TaskStatusId,
+                TaskStatus = existingTask.TaskStatus?.TaskStatus ?? "",
+                CreatedAt = existingTask.CreatedAt ?? new DateTime()
+            };
+
+            _context.Tasks.Remove(existingTask);
+
+            await _context.SaveChangesAsync();
+
+            return response;
         }
+
+        public async Task<TaskItemsResponse?> EditTask(EditTaskItemRequest task)
+        {
+            var existingTask = await _context.Tasks
+                .Include(t => t.TaskStatus)
+                .FirstOrDefaultAsync(t => t.TaskId == task.taskId);
+
+            if (existingTask == null)
+            {
+                return null;
+            }
+
+            // Actualizar campos
+            existingTask.Task = task.Task;
+            existingTask.TaskStatusId = task.TaskStatusId;
+
+            await _context.SaveChangesAsync();
+
+            // Recargar relación
+            await _context.Entry(existingTask)
+                .Reference(t => t.TaskStatus)
+                .LoadAsync();
+
+            return new TaskItemsResponse
+            {
+                TaskId = existingTask.TaskId,
+                Task = existingTask.Task,
+                TaskStatusId = existingTask.TaskStatusId,
+                TaskStatus = existingTask.TaskStatus?.TaskStatus ?? "",
+                CreatedAt = existingTask.CreatedAt ?? DateTime.UtcNow
+            };
+        }
+
     }
 
    

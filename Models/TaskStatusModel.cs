@@ -1,18 +1,19 @@
-﻿using Supabase.Postgrest.Attributes;
-using Supabase.Postgrest.Models;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace todobackendapp.Models
 {
     [Table("TaskStatus")]
-    public class TaskStatusModel : BaseModel
+    public class TaskStatusModel
     {
-        [PrimaryKey("taskStatusId", false)]
+        [Key]
         [Column("taskStatusId")]
-        public long TaskStatusId { get; set; }
+        public int TaskStatusId { get; set; }
 
-        [Column("status")]
-        public string Status { get; set; } = string.Empty;
-        
-     
+        [Column("taskStatus")]
+        public string TaskStatus { get; set; } = string.Empty;
+
+        // Relación inversa
+        public ICollection<TaskItemModel>? Tasks { get; set; }
     }
 }

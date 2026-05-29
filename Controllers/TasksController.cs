@@ -1,9 +1,8 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using todobackendapp.Models;
 using todobackendapp.DTOs;
 using todobackendapp.Services;
-using System.Text.Json;
+
 
 
 namespace todobackendapp.Controllers
@@ -61,47 +60,38 @@ namespace todobackendapp.Controllers
                 var addTask = await _taskServices.AddTasksItem(task);
                 return Ok(addTask);
 
-                //return null;
             }   
             catch (Exception ex)
             {
                 return StatusCode(500, ex.Message);
             }
         }
-        //[HttpPut]
-        //public async Task<IActionResult> EditTask(EditTask task)
-        //{
-        //    try
-        //    {
-        //        //var editTask = _taskServices.EditTask(task);
-
-        //        //return Ok(editTask);
-
-        //        return null;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return (StatusCode(500, ex.Message));
-
-        //    }
-        //}
-
-
-        [HttpDelete]
-        [Route("delete")]
-        public async Task<IActionResult> DeleteTask(int task_id)
+        
+        [HttpPut]
+        public async Task<IActionResult> EditTask(EditTaskItemRequest task)
         {
-            try 
+            var editTask = await _taskServices.EditTaskItem(task);
+
+            if (editTask == null)
             {
-                //var DeleteTask = _taskServices.DeleteTask(task_id);
-                //return Ok(DeleteTask);
-                return null;
+                return NotFound();
             }
-            catch (Exception ex) 
-            {
-                return (StatusCode(500, ex.Message));
-            }
-            
+
+            return Ok(editTask);
         }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteTask(int id)
+        {
+            var task = await _taskServices.DeleteTaskItem(id);
+
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(task);
+        
+    }
     }
 }

@@ -1,25 +1,25 @@
-﻿using Supabase.Postgrest.Attributes;
-using Supabase.Postgrest.Models;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace todobackendapp.Models
 {
-    [Table("Tasks")] 
-    
-    public class TaskItemModel : BaseModel
+    [Table("Tasks")]
+    public class TaskItemModel
     {
-            [PrimaryKey("taskId", shouldInsert: false)]
-  
-        //[Column("taskId")]
-            public int? TaskId { get; set; }
+        [Key]
+        [Column("taskId")]
+        public int TaskId { get; set; }
 
-            [Column("task")]
-            public string Task { get; set; } = string.Empty;
+        [Column("task")]
+        public string Task { get; set; } = string.Empty;
 
-            [Column("taskStatusId")]
-            public int TaskStatusId { get; set; }
+        [Column("taskStatusId")]
+        public int TaskStatusId { get; set; }
 
-            [Column("createdAt")]
-            public DateTime? CreatedAt { get; set; }
-        }
+        [Column("createdAt")]
+        public DateTime? CreatedAt { get; set; }
+
+        [ForeignKey("TaskStatusId")]
+        public TaskStatusModel? TaskStatus { get; set; }
     }
-
+}

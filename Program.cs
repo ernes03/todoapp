@@ -1,12 +1,18 @@
-using todobackendapp.Services;
+using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using todobackendapp.Data;
-//using Microsoft.OpenApi.Models;
+using todobackendapp.Services;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"))
+   
+    .LogTo(Console.WriteLine, LogLevel.Information));
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -18,8 +24,8 @@ builder.Services.AddSwaggerGen(c =>
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
     c.IncludeXmlComments(xmlPath);
 });
-builder.Services.AddSingleton<TaskServices>();
-builder.Services.AddSingleton<TasksData>();
+builder.Services.AddScoped<TaskServices>();
+builder.Services.AddScoped<TasksData>();
 
 var app = builder.Build();
 
@@ -28,6 +34,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.UseDeveloperExceptionPage();
 }
 
 app.UseHttpsRedirection();
